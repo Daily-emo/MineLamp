@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f6fb">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-rcU+WmPZW/ErjQ3s306m6AsaRTEwHh8EVMz0oHNrkXE='; connect-src wss:; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Farewell Lamp · 台灯遥控</title>
+<style>*{box-sizing:border-box}
+:root{--blue:#305fbd;--ink:#182c49;--quiet:#62728a;--line:#e4eaf2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:#f3f6fb;-webkit-font-smoothing:antialiased}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 10% 8%,#e3ecfb,transparent 60%),radial-gradient(ellipse at 95% 95%,#e9eff7,transparent 60%),#f5f7fb}
+main{width:92%;max-width:1030px;padding:26px 0 24px}
+.row,header,footer,.brand,button,.control label,.remember,.field>div,#waiting{display:flex;align-items:center}
+.between,header,footer{justify-content:space-between}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;flex:none}
+header{margin:0 6px 25px}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.8px;color:#172d51}
+.brand>span{display:grid;place-items:center;background:linear-gradient(140deg,#5787df,#234995);box-shadow:inset 0 1px 2px #ffffff55,0 5px 12px #305fbd24;border-radius:12px;width:37px;height:37px;margin-right:11px;color:white}
+.brand .icon{width:26px;height:26px;stroke-width:1.9}
+.badge{color:#556780;font-weight:500;font-size:13px;display:inline-flex;align-items:center}
+.badge:before,#title:before{display:inline-block;content:'';background:#8599b4;width:7px;height:7px;border-radius:50%;margin-right:9px;box-shadow:0 0 0 4px #7f98b91c}
+.ready{color:#167264}.ready:before{background:#25ae8b;box-shadow:0 0 0 4px #6dd8c034}
+.demo{color:#916021}.demo:before{background:#e8ac4a;box-shadow:0 0 0 4px #efbd632e}
+section{display:grid;grid-template-columns:50% 50%;border-radius:32px;background:white;overflow:hidden;box-shadow:0 25px 65px -20px #294f8024,0 4px 12px #30497309,0 0 0 1px #23345208}
+figure{margin:0;position:relative;background:#e4e9f1;overflow:hidden}
+.studio{position:absolute;display:block;width:100%;height:100%;left:0;top:0}
+.lum,.tint{transition:opacity .35s,fill .35s,stop-color .35s}
+.lum{opacity:var(--light,.9)}.tint{fill:var(--tint,#ffe49d);stop-color:var(--tint,#ffe49d)}
+.dark .lum{opacity:0}
+article{align-self:center;padding:44px 10%;min-width:0}
+h1{font-weight:700;letter-spacing:-.7px;font-size:28px;line-height:1.35;margin:0;overflow-wrap:anywhere}
+button,input{font:inherit;color:inherit;border:0;outline-offset:4px}
+button{justify-content:center;cursor:pointer;background:none;font-weight:550;padding:0;min-height:36px;transition:background-color .2s,color .2s,transform .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+button:not(:disabled):active{transform:scale(.965)}button:disabled{opacity:.52;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #79a4f7}
+.link{color:var(--blue);font-size:14px}
+.link:hover{color:#143983}
+.link svg{width:17px;height:17px;margin-right:6px}
+#leave{margin-left:20px;color:#586985}
+#leave:before{content:'';height:16px;width:1px;background:#ccd6e4;margin-right:19px}
+#leave:hover{color:#ac3540}
+#demo svg{margin:0 0 0 6px}
+#dial>.row{margin-bottom:26px}
+.field+.field{margin-top:16px}
+.field label{font-size:13px;color:#3b506f;font-weight:600;display:block;margin-bottom:7px;line-height:1.5}
+.field>div{border:1px solid #dce3ed;background:#f9fbfe;border-radius:13px;color:#7489a6;padding:0 14px;transition:box-shadow .18s,background .18s,border-color .18s}
+.field>div:focus-within{border-color:#6990d7;background:white;box-shadow:0 0 0 4px #447cd514;color:#305fbd}
+.field input{width:100%;min-width:0;height:46px;background:transparent;color:#192e4c;outline:none;font-size:16px;padding:0 0 0 11px}
+.field input::placeholder{font-size:14px;color:#8392a7}
+.field .icon{width:19px;height:19px}
+#reveal{width:42px;height:44px;flex:none;margin-right:-10px}
+.remember{font-size:13px;cursor:pointer;margin:18px 0 21px;min-height:25px}
+.remember input{width:17px;height:17px;accent-color:var(--blue);margin:0 8px 0 0;cursor:pointer}
+.remember small{font-size:12px;margin-left:auto;color:#64748d}
+#join,#power{background:linear-gradient(130deg,#4276d3,#2654ae);color:white;box-shadow:0 6px 16px #2a58ad29,inset 0 1px 2px #ffffff32}
+#join{border-radius:14px;width:100%;height:50px;font-size:16px}
+#join .icon{margin-left:10px}
+#join:hover,#power:hover{box-shadow:0 6px 20px #2958ad44,inset 0 1px 2px #ffffff30;filter:brightness(1.045)}
+.heading{padding-bottom:32px;border-bottom:1px solid var(--line);margin-bottom:31px}
+.heading>div{min-width:0}
+.heading h1{font-size:30px}
+#title{display:flex;align-items:center;margin-top:8px;font-size:14px;color:var(--quiet)}
+#title:before{width:6px;height:6px;box-shadow:none;background:#8396b3}
+.live #title:before{background:#ebb14b;box-shadow:0 0 8px #ecb24b85}
+#power{border-radius:19px;min-width:92px;height:56px;flex:none;margin-left:14px;font-size:15px}
+#power .icon{margin-right:7px}
+.live #power{background:#edf3ff;color:#2a5bb7;box-shadow:inset 0 0 0 1px #dce7fc}
+.control label{font-size:17px;font-weight:600}
+.control .icon{margin-right:10px;color:#506e9b;width:22px;height:22px}
+.control+.control{margin-top:29px}
+output{font-size:26px;line-height:32px;letter-spacing:-.7px;font-weight:600;color:#203659;font-variant-numeric:tabular-nums}
+input[type=range]{--track:linear-gradient(90deg,#6798ec,#3665c0 var(--pct),#e7edf6 var(--pct));cursor:pointer;display:block;background:transparent;width:100%;height:44px;margin:8px 0 1px;-webkit-appearance:none;appearance:none;touch-action:pan-y;border-radius:10px}
+input[type=range]:disabled{opacity:.56;cursor:default}
+#t{--track:linear-gradient(90deg,#84aff2,#c7dcfc 25%,#e8edf6 47%,#ffe1ab 73%,#f4b357)}
+input[type=range]::-webkit-slider-runnable-track{height:11px;border-radius:12px;background:var(--track)}
+input[type=range]::-moz-range-track{height:11px;border-radius:12px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{box-sizing:border-box;background:white;border:1px solid #36588420;border-radius:50%;box-shadow:0 2px 6px #26487c42,0 0 0 1px #45669e0c;width:26px;height:26px;-webkit-appearance:none;margin-top:-7.5px}
+input[type=range]::-moz-range-thumb{background:white;border:1px solid #36588420;border-radius:50%;box-shadow:0 2px 6px #26487c42;width:25px;height:25px}
+.scale{font-size:12px;color:#66758d}
+.syncbar{border-top:1px solid var(--line);margin-top:35px;padding-top:19px;font-size:13px;color:var(--quiet)}
+.syncbar .icon{width:17px;height:17px;margin-right:6px}
+.syncbar .row .icon{color:#308b7c}
+.syncbar .link{font-size:13px}
+footer{padding:20px 7px 0;color:#637793;font-size:12px}
+footer .icon{width:15px;height:15px;margin-right:6px}
+.protocol{font-size:11px;font-weight:600;letter-spacing:1.3px}.protocol span{color:#a1afc0}
+#message:not(:empty){font-size:13px;line-height:1.6;color:#a74334;margin-top:15px}
+#waiting{min-height:380px;justify-content:center;font-size:14px;color:var(--quiet)}
+.spinner{height:18px;width:18px;border-radius:50%;border:2px solid #dfe7f3;border-top-color:var(--blue);margin-right:9px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+@media(min-width:761px) and (max-width:960px){section{grid-template-columns:46% 54%}article{padding:32px 8%}.studio{width:111%;left:-5.5%}}
+@media(max-width:760px){
+ body{align-items:flex-start}
+ main{width:calc(100% - 32px);max-width:500px;padding:18px 0 calc(16px + env(safe-area-inset-bottom,0px))}
+ header{margin:0 2px 17px}
+ .brand{font-size:18px}.brand>span{width:32px;height:32px;border-radius:10px;margin-right:8px}.brand .icon{width:23px;height:23px}
+ .badge{font-size:12px}.badge:before{margin-right:6px;width:6px;height:6px}
+ #leave{margin-left:10px;font-size:12px}#leave:before{margin-right:10px}#leave .icon{display:none}
+ section{display:block;border-radius:24px}
+ figure{height:clamp(145px,25vh,260px)}
+ .controlling figure{height:clamp(168px,31vh,320px)}
+ article{padding:24px}
+ .studio{height:100%;width:100%}
+ h1,.heading h1{font-size:23px}
+ #dial>.row{margin-bottom:17px}
+ .field+.field{margin-top:11px}
+ .field input{height:43px}
+ .field label{margin-bottom:4px}
+ .remember{margin:14px 0}
+ #join{height:46px}
+ .heading{padding-bottom:21px;margin-bottom:19px}
+ #power{height:48px;min-width:84px;border-radius:16px}
+ #title{font-size:13px;margin-top:5px}
+ .control label{font-size:16px}
+ .control .icon{width:20px;height:20px;margin-right:7px}
+ output{font-size:23px}
+ .control+.control{margin-top:18px}
+ input[type=range]{margin:2px 0 0}
+ .syncbar{margin-top:20px;padding-top:13px}
+ footer{padding:15px 4px 0;font-size:11px}.protocol{font-size:10px}
+}
+@media(max-width:380px),(max-height:710px) and (max-width:760px){
+ main{width:calc(100% - 24px);padding-top:10px}header{margin-bottom:11px}
+ article{padding:17px}.brand{font-size:16px}.brand>span{width:27px;height:27px}
+ .badge{font-size:11px}#leave{margin-left:6px}#leave:before{margin-right:6px}
+ .field+.field{margin-top:8px}.field label{margin-bottom:2px}
+ .field input{height:40px}.remember{margin:10px 0}
+ .heading{padding-bottom:14px;margin-bottom:13px}
+ .control+.control{margin-top:11px}.syncbar{margin-top:13px;padding-top:9px}
+ .controlling figure{height:25vh}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.syncbar .muted svg{visibility:hidden}.muted{margin-left:-23px}
+.remember input{-webkit-appearance:none;appearance:none;background:white;display:grid;place-content:center;border:1px solid #bdcadb;border-radius:5px}
+.remember input:checked{background:#3769c4;border-color:#3769c4}
+.remember input:checked:before{content:'';width:8px;height:4px;display:block;transform:translateY(-1px) rotate(-45deg);border-left:2px solid white;border-bottom:2px solid white}
+.remember input:disabled{background:#edf2fa;cursor:default}
+@media(max-width:350px){.brand{letter-spacing:-.75px}.brand>span{margin-right:5px}.protocol{display:none}}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-lamp" viewBox="0 0 24 24"><path d="m10 4 9 6-4 10M9 20h11M4 9Q7 1 12 6l1 6Z"/><path d="m4 13-1 2m5-1-1 3"/></symbol>
+<symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4m6-13 5 5-5 5m5-5H9"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8q10-9 20 0M5.5 12q6.5-6 13 0M9 16q3-3 6 0"/><circle cx="12" cy="19" r=".7" fill="currentColor"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1m0-15.6-2.1 2.1M6.3 17.7l-2.1 2.1"/></symbol>
+<symbol id="i-temp" viewBox="0 0 24 24"><path d="M8.5 13V5a3.5 3.5 0 0 1 7 0v8a5.2 5.2 0 1 1-7 0Z"/><circle cx="12" cy="16.8" r="1.3" fill="currentColor"/><path d="M12 16V9m6.5-4h2m-2 4h1"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8.3 8.3 0 1 0-.9 6M20 4v6h-6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+</defs></svg>
+<main id="root" class="loading">
+<header><div class="brand"><span><svg class="icon"><use href="#i-lamp"/></svg></span>Farewell Lamp</div>
+<div class="row"><span class="badge" role="status" id="status">读取登录状态</span>
+<button id="leave" type="button" class="link" hidden><svg class="icon"><use href="#i-back"/></svg><span id="leaveText">退出登录</span></button></div>
+</header>
+<section>
+<figure id="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true" class="studio">
+<defs>
+  <linearGradient id="wall" x1="0" y1=".15" x2="1" y2=".92"><stop stop-color="#e8edf6"/><stop offset=".62" stop-color="#d6dfed"/><stop offset="1" stop-color="#b5c4dc"/></linearGradient>
+  <linearGradient id="desk" x2=".97" y2=".14"><stop stop-color="#f8f9fa"/><stop offset=".6" stop-color="#e7ebf3"/><stop offset="1" stop-color="#c5d0e2"/></linearGradient>
+  <linearGradient id="window" x2=".25" y2=".94"><stop stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity=".54"/></linearGradient>
+  <linearGradient id="cobalt" x1="0" y1=".17" x2="1" y2=".04"><stop stop-color="#b8d2fc"/><stop offset=".05" stop-color="#81a8ec"/><stop offset=".22" stop-color="#547fcf"/><stop offset=".49" stop-color="#315eaf"/><stop offset=".8" stop-color="#173873"/><stop offset=".98" stop-color="#112a53"/><stop offset="1" stop-color="#39557c"/></linearGradient>
+  <linearGradient id="rib"><stop stop-color="#627aa0"/><stop offset=".06" stop-color="#9cbbe6"/><stop offset=".23" stop-color="#6e92cd"/><stop offset=".52" stop-color="#3863a8"/><stop offset=".85" stop-color="#173466"/><stop offset="1" stop-color="#112441"/></linearGradient>
+  <linearGradient id="alum"><stop stop-color="#77849b"/><stop offset=".15" stop-color="#eaf1f9"/><stop offset=".32" stop-color="#fff"/><stop offset=".58" stop-color="#a6b2c8"/><stop offset=".9" stop-color="#63728c"/><stop offset="1" stop-color="#9fadc0"/></linearGradient>
+  <linearGradient id="brass"><stop stop-color="#a1773e"/><stop offset=".23" stop-color="#fff1bd"/><stop offset=".46" stop-color="#eed399"/><stop offset=".92" stop-color="#9c743e"/><stop offset="1" stop-color="#cda661"/></linearGradient>
+  <linearGradient id="joint" x2=".65" y2="1"><stop stop-color="#84a4da"/><stop offset=".2" stop-color="#486fbc"/><stop offset="1" stop-color="#1a376b"/></linearGradient>
+  <linearGradient id="baseTop" x2=".91" y2=".15"><stop stop-color="#b3c9ef"/><stop offset=".28" stop-color="#779add"/><stop offset=".75" stop-color="#416cba"/><stop offset="1" stop-color="#204382"/></linearGradient>
+  <linearGradient id="shadeEdge" x2=".1" y2=".97"><stop stop-color="#7c899f"/><stop offset="1" stop-color="#eff3f7"/></linearGradient>
+  <radialGradient id="ambient"><stop stop-color="#fff9e9" stop-opacity=".75"/><stop offset="1" stop-color="#fff9e9" stop-opacity="0"/></radialGradient>
+  <radialGradient id="spec" cx=".31" cy=".05" r=".87"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".35" stop-color="#d3e4ff" stop-opacity=".18"/><stop offset="1" stop-color="#d3e4ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="pool"><stop class="tint" stop-color="#fff3cd"/><stop class="tint" offset=".45" stop-color="#ffe2a3" stop-opacity=".7"/><stop offset="1" class="tint" stop-color="#ffe2a3" stop-opacity="0"/></radialGradient>
+  <linearGradient id="beam" x1=".35" x2=".39" y2="1"><stop class="tint" stop-color="#fff2c4" stop-opacity=".97"/><stop class="tint" stop-color="#ffde9a" offset="1" stop-opacity=".18"/></linearGradient>
+  <linearGradient id="page" x2="0" y2="1"><stop stop-color="#b6bbc5"/><stop offset=".19" stop-color="#ede7db"/><stop offset=".87" stop-color="#fcf6e8"/><stop offset="1" stop-color="#d8cfc0"/></linearGradient>
+  <filter id="soft" x="-70%" y="-150%" width="240%" height="400%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="faint" x="-40%" y="-120%" width="180%" height="340%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="contact" x="-30%" y="-90%" width="160%" height="280%"><feGaussianBlur stdDeviation="2"/></filter>
+  <path id="hood" d="M-105 7C-100-20-85-51-58-68C-38-81-24-84 0-84S38-81 58-68C85-51 100-20 105 7C103 23-103 23-105 7"/>
+</defs>
+<path fill="url(#wall)" d="M0 0h600v620H0z"/>
+<g filter="url(#soft)" fill="url(#window)"><path d="M-110 254 328-30h131L-40 315Z"/><path d="M-60 375 565-35h121L-20 439Z"/><path d="m250 460 390-268v72L312 476Z" opacity=".5"/></g>
+<ellipse cx="160" cy="337" rx="310" ry="249" fill="url(#ambient)"/>
+<g id="composition"><path fill="url(#desk)" d="M-720 484.6 1320 372.4V950H-720z"/>
+<path d="M-720 484.6 1320 372.4" stroke="#fff" opacity=".58"/>
+<g class="lum">
+ <ellipse cx="193" cy="352" rx="256" ry="220" fill="url(#pool)" opacity=".85"/>
+ <path d="m132 204-130 287q105 45 320 0l-4-223Z" fill="url(#beam)" filter="url(#soft)"/>
+ <ellipse cx="182" cy="488" rx="212" ry="52" fill="url(#pool)"/>
+ <ellipse cx="176" cy="479" rx="110" ry="22" fill="#fffef1" opacity=".44" filter="url(#faint)"/>
+</g>
+<!-- Hinged powder-coated desk lamp -->
+<g id="lampObject">
+ <path d="M328 503Q410 462 890 437v35q-420 51-555 42Z" fill="#243258" opacity=".21" filter="url(#soft)"/>
+ <ellipse cx="391" cy="498" rx="113" ry="21" fill="#101f40" opacity=".27" filter="url(#faint)"/>
+ <ellipse cx="375" cy="493" rx="100" ry="18" fill="#13264b" opacity=".67" filter="url(#contact)"/>
+ <path d="M273 481V492C273 518 477 518 477 492V481Z" fill="url(#cobalt)"/>
+ <path d="M275 492c1 23 200 24 201 0" fill="none" stroke="#142a50" opacity=".53" stroke-width="2"/>
+ <path d="M273 481C273 452 477 452 477 481C477 508 273 508 273 481" fill="url(#baseTop)"/>
+ <path d="M273 482C276 504 462 510 477 482" stroke="#bfd6fb" stroke-width="1.4" opacity=".62" fill="none"/>
+ <ellipse cx="395" cy="482" rx="49" ry="5.5" fill="#081b44" opacity=".36" filter="url(#contact)"/>
+ <ellipse cx="315" cy="484" rx="11" ry="3.4" fill="#2a4270"/>
+ <ellipse cx="315" cy="482" rx="10" ry="2.7" fill="url(#brass)"/>
+ <path d="M357 452h36v27c0 7-36 7-36 0Z" fill="url(#rib)"/>
+ <ellipse cx="375" cy="452" rx="18" ry="4" fill="url(#baseTop)"/>
+ <path d="M357 470q16 5 36 0v3q-18 5-36 0Z" fill="url(#brass)"/>
+ <g transform="translate(375 452) rotate(19)">
+  <rect x="-10.5" y="-254" width="21" height="255" rx="4" fill="url(#rib)"/>
+  <path d="M-9-223V-8" stroke="#f0f5fe" stroke-width=".7" opacity=".47"/>
+ </g>
+ <g transform="translate(457 214) rotate(-60)">
+  <rect x="-10" y="-220" width="20" height="223" rx="5" fill="url(#rib)"/>
+  <path d="M-8-196v175" stroke="#b6cff8" stroke-width="1.2" opacity=".62"/>
+ </g>
+ <g transform="translate(457 214)">
+  <ellipse rx="27" ry="26.5" fill="#142748"/>
+  <circle cx="-3" cy="-1" r="26" fill="url(#joint)" stroke="#7f9dcc" stroke-width="1.4"/>
+  <circle cx="-4" cy="-1" r="19" fill="url(#cobalt)"/>
+  <circle cx="-4" cy="-1" r="10" fill="#1b3765"/>
+  <circle cx="-5" cy="-2" r="8.4" fill="url(#brass)"/>
+  <path d="m-7 1 5-6" stroke="#aa8559" stroke-width="1.6" stroke-linecap="round"/>
+ </g>
+ <g transform="translate(224 224) rotate(23)">
+  <rect x="-20" y="-144" width="40" height="72" rx="9" fill="url(#rib)"/>
+  <rect x="-20" y="-112" width="40" height="6" fill="url(#brass)"/>
+  <rect x="-23" y="-101" width="46" height="23" rx="7" fill="url(#cobalt)"/>
+  <use href="#hood" fill="url(#cobalt)"/>
+  <use href="#hood" fill="url(#spec)"/>
+  <path d="M-96-9Q-77-62-25-76" stroke="white" opacity=".29" stroke-width="2" fill="none"/>
+  <path d="M-104.7 3C-93 25 93 25 104.7 3L106 11C98 41-98 41-106 11Z" fill="url(#cobalt)"/>
+  <ellipse cy="10" rx="106" ry="24.5" fill="#132c55"/>
+  <ellipse cy="11" rx="102.5" ry="22" fill="url(#shadeEdge)"/>
+  <ellipse cy="12" rx="87" ry="17" fill="#dce3ef"/>
+  <g class="lum">
+   <ellipse cy="14" rx="108" ry="31" class="tint" fill="#ffe0a3" filter="url(#soft)" opacity=".82"/>
+   <ellipse cy="11" rx="102.5" ry="22" class="tint" fill="#ffe2a2"/>
+   <ellipse cy="13" rx="95" ry="18.7" fill="#fffef4"/>
+   <ellipse cy="14" rx="79" ry="16" fill="#fff"/>
+  </g>
+  <path d="M-105 11C-100 40 100 40 105 11" fill="none" stroke="#637ba3" stroke-width="1"/>
+ </g>
+</g>
+<!-- two closed books at the edge of the desk -->
+<g id="books" transform="translate(-44 500) rotate(-6)">
+ <path d="M0 30h236l46 24-282 5Z" filter="url(#faint)" opacity=".21" fill="#1f2943"/>
+ <path d="M-20 20H225l-7 32H-20Z" fill="#6a83aa"/>
+ <path d="M-20 21H222l-2 25H-20Z" fill="url(#page)"/>
+ <path d="M-20 10h252v9H-20Z" fill="#7c97b8"/>
+ <path d="M-20 11 48-25l98 4 86 32Z" fill="#a2b2c4"/>
+ <path d="m-28-12 238 4v24l-238 1Z" fill="#d0bfa1"/>
+ <path d="M-20-9H207v20H-20Z" fill="url(#page)"/>
+ <path d="M-20-14 43-40l106 7 61 19v6H-30Z" fill="#eee3ce"/>
+ <path d="m50-36 97 7 34 11H69Z" fill="#faf1df"/>
+ <path d="M150 2h20l-3 28-10-6-10 5Z" fill="#d89253"/>
+</g>
+</g></svg>
+</figure>
+<article>
+<div id="waiting" role="status"><span class="spinner"></span>正在读取本机登录状态</div>
+<form id="dial" autocomplete="off" hidden>
+<div class="row between"><h1>连接台灯</h1><button id="demo" type="button" class="link">体验演示<svg class="icon"><use href="#i-arrow"/></svg></button></div>
+<div class="field"><label for="url">网关地址</label><div><svg class="icon"><use href="#i-wifi"/></svg><input type="url" id="url" placeholder="wss://域名:端口/mqtt" maxlength="250" autocomplete="off" spellcheck="false" autocapitalize="none" required></div></div>
+<div class="field"><label for="id">设备 ID</label><div><svg class="icon"><use href="#i-lamp"/></svg><input id="id" placeholder="输入台灯的设备 ID" maxlength="18" spellcheck="false" autocapitalize="none" required></div></div>
+<div class="field"><label for="user">MQTT 账号</label><div><svg class="icon"><use href="#i-user"/></svg><input id="user" placeholder="输入控制端账号" maxlength="128" spellcheck="false" autocapitalize="none" required></div></div>
+<div class="field"><label for="pass">密码</label><div><svg class="icon"><use href="#i-lock"/></svg><input type="password" id="pass" placeholder="输入密码" maxlength="128" autocomplete="off" required>
+<button id="reveal" type="button" aria-label="显示密码" aria-pressed="false"><svg class="icon"><use href="#i-eye"/><path id="slash" d="M4 3l16 18" style="display:none"/></svg></button></div></div>
+<label class="remember"><input type="checkbox" id="remember" checked><span>记住我 7 天</span><small id="policy">仅限私人设备</small></label>
+<button id="join" type="submit">登录并连接<svg class="icon"><use href="#i-arrow"/></svg></button>
+</form>
+<div id="panel" hidden>
+<div class="row between heading">
+ <div><h1 id="device">书桌台灯</h1><span id="title">正在同步台灯</span></div>
+ <button id="power" type="button" disabled><svg class="icon"><use href="#i-power"/></svg><span id="action">开灯</span></button>
+</div>
+<div class="control">
+ <div class="row between"><label for="b"><svg class="icon"><use href="#i-sun"/></svg>亮度</label><output id="bv" for="b">—</output></div>
+ <input type="range" id="b" min="0" max="100" disabled>
+ <div class="row between scale"><span>暗</span><span>亮</span></div>
+</div>
+<div class="control">
+ <div class="row between"><label for="t"><svg class="icon"><use href="#i-temp"/></svg>色温</label><output id="tv" for="t">—</output></div>
+ <input type="range" id="t" min="0" max="100" disabled>
+ <div class="row between scale"><span>冷白</span><span>暖黄</span></div>
+</div>
+<div class="row between syncbar"><span class="row"><svg class="icon"><use href="#i-check"/></svg><span id="result" role="status"></span></span>
+<button id="sync" type="button" class="link"><svg class="icon"><use href="#i-refresh"/></svg>刷新状态</button></div>
+</div>
+<div id="message" role="alert"></div>
+</article>
+</section>
+<footer><span class="row"><svg class="icon"><use href="#i-lock"/></svg><span id="hint">凭据仅在本机保存</span></span><span class="protocol">MQTT<span> / </span>WSS</span></footer>
+</main>
+<script>(()=>{
+'use strict';
+// One encrypted, fixed-term profile per origin. No plain-text fallback.
+const DAY=86400000, TERM=7*DAY
+const vaultName='farewell-lamp.remote.v2'
+const storageOK=()=>{try{return !!(globalThis.isSecureContext&&globalThis.crypto?.subtle&&globalThis.indexedDB)}catch{return false}}
+function validLease(r,now=Date.now()){
+ return Boolean(r&&typeof r.id==='string'&&Number.isSafeInteger(r.from)&&r.until===r.from+TERM&&r.from<=now&&now<r.until)
+}
+function metadata(r){
+ return new TextEncoder().encode(JSON.stringify([vaultName,r.id,r.from,r.until]))
+}
+async function seal(cfg,from=Date.now()){
+ const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const entry={id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('.'),from,until:from+TERM,iv,key}
+ const plain=new TextEncoder().encode(JSON.stringify(cfg))
+ try{entry.box=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:metadata(entry)},key,plain)}
+ finally{plain.fill(0)}
+ return entry
+}
+async function unseal(entry,now=Date.now()){
+ if(!validLease(entry,now))throw Error('expired')
+ const bytes=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:entry.iv,additionalData:metadata(entry)},entry.key,entry.box))
+ try{return JSON.parse(new TextDecoder().decode(bytes))}finally{bytes.fill(0)}
+}
+// Read and compare the record inside the same transaction as a conditional deletion.
+function profileStore(mode='read',value,guard=()=>true){
+ return new Promise((resolve,reject)=>{
+  let db,tx,done=false,result
+  const timeout=setTimeout(()=>{try{tx?.abort()}catch{}finish(false)},3500)
+  function finish(ok){
+   if(done)return
+   done=true;clearTimeout(timeout);db?.close()
+   if(ok)resolve(result);else reject(Error('browser storage unavailable'))
+  }
+  let request
+  try{request=indexedDB.open(vaultName,1)}catch{finish(false);return}
+  request.onupgradeneeded=()=>{if(!done)request.result.createObjectStore('vault')}
+  request.onblocked=request.onerror=()=>finish(false)
+  request.onsuccess=()=>{
+   db=request.result
+   if(done){db.close();return}
+   try{
+    tx=db.transaction('vault',mode==='read'?'readonly':'readwrite')
+    tx.oncomplete=()=>finish(true)
+    tx.onabort=tx.onerror=()=>finish(false)
+    const store=tx.objectStore('vault')
+    if(mode==='write'){
+      if(guard()){store.put(value,'active');result=true}
+      return
+    }
+    const read=store.get('active')
+    read.onsuccess=()=>{
+      const row=read.result
+      if(mode==='read'){result=row;return}
+      if(row&&guard()&&(value===undefined||row.id===value)){store.delete('active');result=true}
+    }
+   }catch{finish(false)}
+  }
+ })
+}
+
+// Browser build has no external telemetry.
+const linkDiag=()=>{}, mqttDiagStart=()=>0, mqttDiagCurrent=()=>0
+
+/* A monotonic millisecond clock for elapsed time. APP-PLUS's service JS is not a browser. */
+function androidElapsedReader() {
+  // In an APP-PLUS service context plus can be a lexical runtime binding, rather than a Window property.
+  const bridge=typeof plus!=='undefined'?plus:globalThis.plus
+  if(!bridge?.android?.importClass)return null
+  const timer=bridge.android.importClass('android.os.SystemClock')
+  if(!timer||typeof timer.elapsedRealtime!=='function')return null
+  return ()=>{
+    const v=timer.elapsedRealtime()
+    if(typeof v!=='number' && !(typeof v==='string' && /^\d+$/.test(v)))return NaN
+    const n=Number(v)
+    return Number.isSafeInteger(n)&&n>=0?n:NaN
+  }
+}
+
+function webElapsedReader(){
+  const p=globalThis.performance
+  return typeof p?.now==='function'?()=>p.now():null
+}
+function sample(f){try{const n=f?.();return Number.isFinite(n)&&n>=0?n:NaN}catch(_){return NaN}}
+
+// Pin exactly one API for this remote session. Never anchor a command to the wall clock.
+// On clock failure a continuous fallback is only for pacing/GET. A new matched GET must
+// span a single healthy era before writes resume; a recovered bridge never revives an old anchor.
+function sessionTimebase(wall=Date.now) {
+  let reader=null,source='wall-fallback',first=NaN
+  for(const [label,make] of [['android-elapsed',androidElapsedReader],['web-monotonic',webElapsedReader]]){
+    try{const f=make(),n=sample(f);if(Number.isFinite(n)){reader=f;first=n;source=label;break}}catch(_){}
+  }
+  let lastWall=wall(),logical=reader?first:lastWall,lastRaw=first,ok=!!reader,era=0
+  return {source,get trusted(){return ok},get era(){return era},
+    now(){
+      const w=wall(),raw=sample(reader),good=Number.isFinite(raw)&&(Number.isNaN(lastRaw)||raw>=lastRaw)
+      if(good&&ok)logical+=raw-lastRaw
+      else if(!good||!ok)logical+=Math.max(0,w-lastWall) // scheduler only across the broken span
+      if(good!==ok){era++;ok=good}
+      if(good)lastRaw=raw
+      lastWall=w;return logical
+    }
+  }
+}
+
+
+
+// MQTT 3.1.1 over an authenticated WSS endpoint. Clean sessions; no retained or replayed commands.
+const hex=/^[0-9A-F]{16}$/, idRE=/^[a-zA-Z0-9_-]{1,18}$/
+const validInstance=x=>typeof x==='string'&&hex.test(x)&&x!=='0000000000000000'
+const range=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b
+// Fixed-width 64-bit hexadecimal arithmetic: no lossy Number or runtime BigInt dependence.
+function successorVersion(v){
+ if(!hex.test(v||''))return null
+ const a=v.split('')
+ for(let k=a.length-1;k>=0;k--){const n=parseInt(a[k],16);a[k]=((n+1)&15).toString(16).toUpperCase();if(n<15)return a.join('')}
+ return null
+}
+function mutationResultMatches(m,p){
+ const d=p?.expected
+ if(!d||m.sid!==p.sid||m.seq!==p.seq||m.rq!==p.rq||m.rc!=='ok')return false
+ // Shipped remote SET/TINT: ACK contains seq, not n/instance/utcMs.
+ // A future peer explicitly advertising experimental preview has separate semantics.
+ if(d.op==='set'||d.op==='tint'){
+  if(m.v!==successorVersion(d.v)||m.on!==d.on||m.b!==d.b||m.t!==d.t)return false
+ }
+ return true
+}
+function validMutationAck(m,p,latest,verifiedInstance,authorityGeneration,mayWrite){
+ const d=p?.expected
+ if(!mutationResultMatches(m,p)||d.authorityGeneration!==authorityGeneration||!mayWrite||m.ready!==1)return false
+ if(latest?.sid!==m.sid||m.v<latest.v||latest.n>m.seq||d.instance!==verifiedInstance)return false
+ if(latest.v===m.v&&(Number(latest.on)!==m.on||latest.b!==m.b||latest.t!==m.t))return false
+ return true
+}
+// EMQX Serverless: 10 PUBLISH/s/client. Leave margin; all get/cmd frames share this budget.
+const publishWindowMs=1050,publishLimit=8,getResponseMs=3200
+const checkedState=m=>m && typeof m.sid==='string' && typeof m.v==='string' && hex.test(m.sid) && hex.test(m.v) && range(m.on,0,1) && range(m.b,0,100) && range(m.t,0,100) && range(m.ready,0,1)
+function checkConfig(c){
+ if(!c||typeof c.url!=='string'||!/^wss:\/\/[a-zA-Z0-9.\-:[\]]+(?:\/[^\s?#]*)?$/.test(c.url)||c.url.length>250||c.url.includes('@'))throw Error('请填写 wss:// 网关地址，不要在地址中填写账号密码')
+ if(!idRE.test(c.id)||typeof c.id!=='string')throw Error('设备 ID 仅支持 1–18 个字母、数字、短横线或下划线')
+ if(typeof c.user!=='string'||!c.user||typeof c.pass!=='string'||!c.pass||c.user.length>128||c.pass.length>128)throw Error('请填写网关账号和密码')
+ return true
+}
+const enc=s=>{const b=unescape(encodeURIComponent(s));return Array.from(b,x=>x.charCodeAt(0))}
+const dec=b=>decodeURIComponent(escape(String.fromCharCode(...b)))
+const field=s=>{const b=enc(s);return [b.length>>8,b.length&255,...b]}
+function packet(header,body=[]){
+ const size=[];let n=body.length;do{let d=n%128;n=Math.floor(n/128);size.push(d+(n?128:0))}while(n)
+ return Uint8Array.from([header,...size,...body])
+}
+function connectFrame(client,c){return packet(0x10,[...field('MQTT'),4,194,0,30,...field(client),...field(c.user),...field(c.pass)])}
+const subscribeFrame=topics=>packet(0x82,[0,1,...topics.flatMap(t=>[...field(t),0])])
+const publishFrame=(topic,data)=>packet(0x30,[...field(topic),...enc(JSON.stringify(data))])
+class Decoder{
+ constructor(){this.left=new Uint8Array(0)}
+ feed(bytes,consume){
+  if(!(bytes instanceof Uint8Array)||bytes.length>8192)throw Error('MQTT 报文过长')
+  const a=new Uint8Array(this.left.length+bytes.length);a.set(this.left);a.set(bytes,this.left.length);let p=0
+  while(p<a.length){const start=p,h=a[p++];let n=0,k=1,d
+   do{if(p===a.length){this.left=a.slice(start);return}d=a[p++];n+=(d&127)*k;k*=128;if(n>2048||k>16384)throw Error('MQTT 长度异常')}while(d&128)
+   if(p+n>a.length){this.left=a.slice(start);return}consume(h,a.subarray(p,p+n));p+=n
+  }this.left=new Uint8Array(0)
+ }
+}
+let serial=0
+const fresh=()=>{let r;try{const a=new Uint32Array(1);globalThis.crypto.getRandomValues(a);r=a[0]}catch(_){r=Math.floor(Math.random()*0x100000000)}return (Date.now().toString(36)+r.toString(36)+(++serial%1296).toString(36)).slice(-16)}
+const labels={busy:'台灯正忙',conflict:'其他操作已改变灯光',session:'台灯连接已切换',dup:'序号已用，重新读取灯光',expired:'操作已过期，请检查两端时间',invalid:'台灯不支持该操作',storage:'设置未能保存',output:'灯光输出未确认'}
+class RemoteSession {
+ constructor({socket,change,clock=Date.now,paceClock,delay=(f,ms)=>setTimeout(f,ms),cancel=n=>clearTimeout(n),random=Math.random,monotonic,writeAuthority=()=>true,writeGeneration=()=>0,onMatched=()=>{}}){
+  this.writeAuthority=writeAuthority;this.writeGeneration=writeGeneration;this.onMatched=onMatched
+  this.runtimeClock=!paceClock&&clock===Date.now?sessionTimebase(clock):null
+  paceClock=paceClock||(this.runtimeClock?()=>this.runtimeClock.now():clock)
+  monotonic=monotonic??(this.runtimeClock?this.runtimeClock.trusted:clock!==Date.now)
+  this.socket=socket;this.change=change;this.clock=clock;this.delay=delay;this.cancel=cancel;this.active=false;this.epoch=0;this.timers={};this.state=null;this.lastConfirmed=null;this.modernPeer=false;this.paceClock=paceClock;this.published=[];this.random=random;this.pollMs=7000;this.monotonic=monotonic
+ }
+ mayWrite(){try{return !!this.writeAuthority()}catch(_){return false}}
+ // This timer survives disconnect/reset: an already published command is not "unsent" by closing a socket.
+ // The 3000ms window conservatively covers the fixed 2500ms TTL + 250ms future tolerance.
+ markMutation(cmd){
+   const fence={sid:cmd.sid,seq:cmd.seq,rq:cmd.rq,op:cmd.op}
+   fence.promise=new Promise(resolve=>{fence.finish=resolve})
+   fence.timer=this.delay(()=>this.finishMutation(fence),3000)
+   this.mutationFence=fence
+ }
+ finishMutation(f){if(!f)return;this.cancel(f.timer);if(this.mutationFence===f)this.mutationFence=null;f.finish()}
+ drainMutations(){return this.mutationFence?.promise||Promise.resolve()}
+ // Never reuse a previously matched GET/anchor when selecting a different write owner.
+ requireFresh(){if(!this.sub||this.pending)return false;this.synced=false;this.verifiedInstance=null;this.state=null;this.anchor=null;this.verifiedMono=NaN;this.q='';this.clear('response');this.clear('poll');this.clear('freshness');this.clear('paceRead');this.phase='awaiting';this.note='等待台灯回应';this.notify();return this.read()}
+ publishWait(required=1){const t=this.paceClock();while(this.published.length&&t-this.published[0]>=publishWindowMs)this.published.shift();const i=this.published.length+required-publishLimit-1;return i<0?0:Math.max(1,this.published[i]+publishWindowMs-t)}
+ // A rejected user mutation is never queued or retried; only safe GETs coalesce.
+ statusWhenReady(){const wait=this.publishWait();if(wait>0&&!this.timers.paceNotify)this.after('paceNotify',Math.min(30000,Math.ceil(wait)),()=>this.notify())}
+ // Wall time is only a timestamp source for older firmware; duration/freshness is monotonic.
+ trustedEra(){return this.monotonic&&(!this.runtimeClock||this.runtimeClock.trusted)?(this.runtimeClock?.era??0):-1}
+ readLeaseCurrent(){const era=this.trustedEra();return era>=0&&this.verifiedEra===era}
+ freshEnough(){const age=this.paceClock()-this.verifiedMono,wallAge=this.clock()-this.verifiedAt
+  return Number.isFinite(age)&&age>=0&&age<(this.pollMs===7000?8000:15000)&&Math.abs(wallAge-age)<=1000&&wallAge>=0&&(!this.sawUtc||!this.anchor||this.anchor.era===this.trustedEra())}
+ notify(){if(this.active)this.statusWhenReady();const expired=this.phase==='online'&&!this.freshEnough(),timeUnverified=this.phase==='online'&&(!this.readLeaseCurrent()||(this.sawUtc&&!this.anchor));this.change({active:this.active,phase:expired?'stale':timeUnverified?'awaiting':(this.phase||'idle'),note:expired?'状态待更新':timeUnverified?'时间待确认':(this.note||''),issue:this.notice||'',state:this.state?{...this.state}:null,lastConfirmed:this.lastConfirmed?{state:{...this.lastConfirmed.state},at:this.lastConfirmed.at}:null,writable:!!(this.mayWrite()&&this.active&&this.synced&&this.state?.ready&&!this.pending&&this.freshEnough()&&this.readLeaseCurrent()&&(!this.sawUtc||!!this.anchor)&&this.publishWait()===0)})}
+ showIssue(reason){this.notice=reason;this.after('issue',3000,()=>{this.notice='';this.notify()})}
+ after(key,ms,fn){this.clear(key);const e=this.epoch,t={};this.timers[key]=t;t.id=this.delay(()=>{if(this.timers[key]!==t)return;delete this.timers[key];if(this.active&&e===this.epoch)fn()},ms)}
+ clear(k){const t=this.timers[k];delete this.timers[k];if(t!=null)this.cancel(t.id)}
+ reset(){const lost=this.pending?.result;++this.epoch;for(const k of Object.keys(this.timers))this.clear(k);const s=this.conn;this.conn=null;try{s?.close({code:1000})}catch(_){}this.sub=false;this.published=[];this.pending=null;this.q='';this.synced=false;this.state=null;this.anchor=null;this.verifiedMono=NaN;this.verifiedEra=-1;this.notice='';this.missed=0;this.qSentMono=NaN;this.verifiedInstance=null;this.sawUtc=false;lost?.(false)}
+ start(c){checkConfig(c);this.stop();this.cfg={...c};this.topic='farewell/v1/'+c.id;this.active=true;this.attempt=0;this.dial()}
+ stop(){this.active=false;this.reset();this.lastConfirmed=null;this.modernPeer=false;this.phase='idle';this.note='';this.cfg=null;this.notify()}
+ reject(reason){if(!this.active)return;this.active=false;this.reset();this.cfg=null;this.phase='rejected';this.note=reason;this.notify()}
+ fail(reason){if(!this.active)return;this.reset();this.phase='reconnecting';this.note=reason||'网关已断开';this.notify();const cap=Math.min(30000,1000*2**Math.min(this.attempt++,5));this.after('retry',Math.round(cap/2+this.random()*cap/2),()=>this.dial())}
+ dial(){this.reset();const e=this.epoch;this.phase='connecting';this.note='连接网关中';this.notify();const live=()=>this.active&&e===this.epoch;let s
+  try{s=this.socket(this.cfg.url);this.conn=s;const parse=new Decoder()
+   let opened=false;s.onOpen(()=>{if(live()&&!opened){opened=true;this.send(connectFrame('lamp'+fresh(),this.cfg))}})
+   s.onMessage(r=>{if(!live())return;try{if(!(r.data instanceof ArrayBuffer)&&!ArrayBuffer.isView(r.data))throw Error('需要二进制消息');const d=r.data instanceof ArrayBuffer?new Uint8Array(r.data):new Uint8Array(r.data.buffer,r.data.byteOffset,r.data.byteLength);parse.feed(d,(h,b)=>{if(live())this.frame(h,b)})}catch(_){if(live())this.fail('网关数据无效')}})
+   s.onClose(()=>{if(live())this.fail('网关已断开')});s.onError(()=>{if(live())this.fail('网关连接失败')})
+   this.after('handshake',8000,()=>this.fail('网关握手超时'))
+  }catch(_){if(live())this.fail('无法建立安全连接')}
+ }
+ send(bytes){const e=this.epoch;try{if(!this.conn)return false;this.conn.send({data:bytes.buffer,fail:()=>{if(e===this.epoch&&this.active)this.fail('网关发送失败')}});return e===this.epoch}catch(_){if(e===this.epoch)this.fail('网关发送失败');return false}}
+ publish(topic,m){if(this.publishWait()>0)return false;this.published.push(this.paceClock());return this.send(publishFrame(topic,m))}
+ read(){if(!this.sub||this.pending||this.q)return false;const wait=this.publishWait();if(wait>0){if(!this.timers.paceRead)this.after('paceRead',Math.min(30000,Math.ceil(wait)),()=>this.read());this.statusWhenReady();return false}this.clear('paceRead');this.q=fresh();this.qSentMono=this.paceClock();this.qSentWall=this.clock();this.qSentEra=this.trustedEra();this.qSentEpoch=this.epoch;const diagRead=mqttDiagStart(this);linkDiag('mqtt:get',this.epoch,diagRead,this.missed);const readEpoch=this.epoch,readQ=this.q;if(!this.publish(this.topic+'/get',{q:this.q})){
+    linkDiag('mqtt:get-result',diagRead,0)
+    if(this.epoch===readEpoch&&this.q===readQ){this.q='';this.synced=false;this.state=null;this.anchor=null;this.phase='awaiting';this.note='\u53d1\u9001\u7ed3\u679c\u5f85\u6838\u5bf9';this.notify();this.after('poll',4500,()=>this.read())}
+    return false
+   }linkDiag('mqtt:get-result',diagRead,1);if(this.epoch===readEpoch&&this.q===readQ){this.after('response',getResponseMs,()=>this.expireRead(readEpoch,readQ,diagRead));this.notify()}return true}
+ // An app resume can deliver the queued socket packet before its overdue JS timer.
+ // Admission and timeout use one half-open deadline; neither path can expire a newer q.
+ expireRead(epoch,q,diag){
+  if(!this.active||epoch!==this.epoch||!q||this.q!==q)return false
+  this.clear('response');linkDiag('mqtt:timeout',epoch,diag);this.q='';this.synced=false;this.state=null
+  this.anchor=null;this.verifiedInstance=null;this.verifiedMono=NaN;this.verifiedEra=-1
+  this.phase='awaiting';this.note='台灯未应答';this.notify()
+  if(!this.active||epoch!==this.epoch||this.q)return true
+  this.probe();const retry=Math.min(20000,4500*2**Math.min(this.missed++,3))
+  if(this.active&&epoch===this.epoch)this.after('poll',retry,()=>this.read())
+  return true
+ }
+ probe(){if(!this.active||!this.sub||this.timers.ping!=null)return
+  if(this.send(packet(0xc0)))this.after('ping',2500,()=>this.fail('网关无响应，正在重连'))
+ }
+ setControlVisible(visible){const next=visible?7000:25000;if(next===this.pollMs)return;this.pollMs=next
+  if(this.sub&&!this.pending&&!this.q){if(visible)this.read();else this.poll()}
+  if(this.synced){this.updateFreshnessTimer();this.notify()}
+ }
+ updateFreshnessTimer(){this.clear('freshness');const left=(this.pollMs===7000?8000:15000)-(this.paceClock()-this.verifiedMono);if(left>0)this.after('freshness',Math.ceil(left),()=>this.notify())}
+ poll(){this.after('poll',this.pollMs,()=>this.read())}
+ frame(h,b){
+  if(h===0x20){if(this.phase!=='connecting'||b.length!==2||b[0]!==0){this.fail('网关连接响应异常');return}
+   linkDiag('mqtt:connack',this.epoch,b[1]);if(b[1]!==0){if([1,2,4,5].includes(b[1]))this.reject(b[1]>=4?'账号或密码未通过验证':'不支持当前网关配置');else this.fail('网关暂不可用');return}this.phase='subscribing';this.send(subscribeFrame([this.topic+'/state',this.topic+'/ack']));return}
+  if(h===0x90){if(this.phase!=='subscribing'||b.length!==4||b[0]||b[1]!==1){this.fail('网关订阅响应异常');return}
+   linkDiag('mqtt:suback',this.epoch,b[2],b[3]);if(b[2]||b[3]){this.reject('网关未允许读取台灯状态');return}this.sub=true;this.clear('handshake');this.phase='awaiting';this.note='等待台灯回应';this.notify();this.read();return}
+  if(h===0xd0){if(!b.length){linkDiag('mqtt:pong',this.epoch);this.clear('ping')}return}
+  if(!this.sub||h!==0x30||b.length<3){if((h&0xf0)===0x30)linkDiag('mqtt:frame-ignore',this.epoch,h,b.length);return} // ignore retained, duplicate, or unrequested QoS
+  const sz=b[0]*256+b[1];if(!sz||sz+2>=b.length)return;const topic=dec(b.subarray(2,2+sz));if(topic!==this.topic+'/state'&&topic!==this.topic+'/ack')return
+  const diagState=topic.endsWith('/state'),diagRead=mqttDiagCurrent(this);let m;try{m=JSON.parse(dec(b.subarray(2+sz)))}catch(_){if(diagState)linkDiag('mqtt:state-parse',this.epoch,diagRead,b.length,0);return}
+  if(!checkedState(m)){if(diagState)linkDiag('mqtt:state-parse',this.epoch,diagRead,b.length,1);return}
+  if(diagState)linkDiag('mqtt:state-parse',this.epoch,diagRead,b.length,2)
+  if(topic.endsWith('/state')){
+   if(!range(m.n,0,2147483647)||typeof m.q!=='string'){linkDiag('mqtt:state-match',this.epoch,diagRead,0);return}
+   const matched=!!this.q&&m.q===this.q
+   linkDiag('mqtt:state',this.epoch,diagRead,!!m.q,matched,m.ready)
+   if(matched&&Object.prototype.hasOwnProperty.call(m,'instance')&&!validInstance(m.instance)){linkDiag('mqtt:state-match',this.epoch,diagRead,1);return}
+   if(!matched){if(m.q)return;if(!this.synced){if(!this.q&&!this.pending)this.read();return;}if(m.sid!==this.state?.sid){this.resync('台灯已重连');return}if(m.v<this.state.v||m.n<this.state.n)return;if(m.ready&&!this.state.ready){this.resync('重新读取台灯状态');return}}
+   if(matched){
+     const mono=this.paceClock(),wall=this.clock(),era=this.trustedEra(),rtt=mono-this.qSentMono,wallRtt=wall-this.qSentWall
+     if(this.qSentEpoch!==this.epoch||!Number.isFinite(rtt)||rtt<0||rtt>=getResponseMs||
+       !Number.isFinite(wallRtt)||wallRtt<0||Math.abs(wallRtt-rtt)>1000||era!==this.qSentEra){
+       this.expireRead(this.epoch,this.q,diagRead);return
+     }
+     this.clear('response');this.q='';if(this.state?.sid===m.sid&&(m.v<this.state.v||m.n<this.state.n)){this.resync('核对台灯最新状态');return}this.verifiedAt=wall;this.verifiedMono=mono;this.verifiedEra=era;this.verifiedInstance=validInstance(m.instance)?m.instance:null;this.synced=true;this.attempt=0;this.missed=0
+     const supplied=Object.prototype.hasOwnProperty.call(m,'utcMs')
+     if(this.state&&this.state.sid!==m.sid)this.sawUtc=this.modernPeer
+     if(validInstance(m.instance))this.modernPeer=true
+     if(supplied||this.modernPeer)this.sawUtc=true
+     this.anchor=(m.ready&&era>=0&&era===this.qSentEra&&supplied&&Number.isSafeInteger(m.utcMs)&&m.utcMs>=1704067200000&&m.utcMs<=4102444799999&&rtt>=0&&rtt<=1000)?{sid:m.sid,utc:m.utcMs,mono:this.verifiedMono,era}:null
+     // Once a peer supplies the new time field, a slow or malformed answer is read-only,
+     // not a downgrade to an unrelated phone clock for the same remote session.
+     if(this.sawUtc&&!this.anchor&&m.ready)this.showIssue('时间未确认，请重试')
+     this.updateFreshnessTimer();this.poll()}
+   this.state={sid:m.sid,v:m.v,n:m.n,on:!!m.on,b:m.b,t:m.t,ready:m.ready,pv:m.pv===1}
+   if(matched)this.lastConfirmed={state:{...this.state},at:this.clock()}
+   this.phase=this.pending?'pending':(m.ready?'online':'awaiting');this.note=m.ready?(this.pending?'等待台灯确认':''):'台灯未就绪';this.notify();if(matched){linkDiag('mqtt:state-match',this.epoch,diagRead,2);this.onMatched({sid:m.sid,q:m.q,ready:!!m.ready,instance:this.verifiedInstance,epoch:this.epoch})}
+  }else{
+   if(!this.pending||m.sid!==this.pending.sid||m.seq!==this.pending.seq||m.rq!==this.pending.rq||typeof m.rc!=='string')return
+   const pending=this.pending,done=pending.result;this.clear('ack');this.pending=null
+   const f=this.mutationFence
+   // A truthful terminal result can drain the old command even after local
+   // authority changed. A contradictory 'ok' must not prematurely release its fence.
+   const terminal=mutationResultMatches(m,pending)||Object.prototype.hasOwnProperty.call(labels,m.rc)
+   if(terminal&&f&&f.sid===m.sid&&f.seq===m.seq&&f.rq===m.rq)this.finishMutation(f)
+   if(m.rc!=='ok'){this.resync(labels[m.rc]||'台灯未确认操作');done?.(false);return}
+   if(!validMutationAck(m,pending,this.state,this.verifiedInstance,this.writeGeneration(),this.mayWrite())){this.resync('\u56de\u6267\u4e0e\u8bf7\u6c42\u4e0d\u4e00\u81f4\uff0c\u6838\u5bf9\u5f53\u524d\u72b6\u6001');done?.(false);return}
+   // A previously matched ready0 is a revocation of the write lease. Even a
+   // valid earlier ACK cannot reopen it; only a newly matched GET may.
+   const priorReady=this.state.ready
+   if(m.v>=this.state.v)this.state={sid:m.sid,v:m.v,n:Math.max(this.state.n,m.seq),on:!!m.on,b:m.b,t:m.t,ready:priorReady?m.ready:0,pv:m.pv===1||this.state.pv}
+   if(!priorReady)this.synced=false
+   this.lastConfirmed={state:{...this.state},at:this.clock()}
+   this.phase=this.state.ready?'online':'awaiting';this.note=this.state.ready?'':'台灯未就绪';this.notify();done?.(true);if(!this.pending)this.read()
+  }
+ }
+ resync(reason){const lost=this.pending?.result;this.pending=null;this.q='';this.clear('ack');this.clear('response');this.clear('poll');this.clear('paceRead');this.state=null;this.anchor=null;this.verifiedInstance=null;this.synced=false;this.phase='awaiting';this.note=reason;this.showIssue(reason);this.notify();lost?.(false);this.read()}
+ write(change,result){const generation=this.writeGeneration();if(!this.mayWrite())return false;const s=this.state;if(!this.active||!this.synced||!s||!s.ready||this.pending||!this.freshEnough()||!this.readLeaseCurrent()||(this.sawUtc&&!this.anchor)||s.n>=2147483647){if(!this.pending)this.read();return false}
+  if(this.publishWait()>0||!successorVersion(s.v)){this.notify();return false}
+  const exp=['begin','preview','commit','cancel'].includes(change?.op)
+  const good=exp?(s.pv && /^[a-zA-Z0-9]{1,16}$/.test(change.g)&&(!['preview','commit'].includes(change.op)||(range(change.b,1,100)&&range(change.t,0,100)))):change?.op==='tint'?range(change.t,0,100):change?.op==='set'&&range(change.on,0,1)&&range(change.b,0,100)&&range(change.t,0,100);if(!good)return false
+  const ts=this.anchor?.sid===s.sid?Math.floor(this.anchor.utc+this.paceClock()-this.anchor.mono):this.clock()
+  if(this.sawUtc&&this.anchor?.era!==this.trustedEra())return false
+  const cmd={rq:fresh(),sid:s.sid,v:s.v,seq:s.n+1,ts,ttl:2500,op:change.op,...(exp?{g:change.g,...(['preview','commit'].includes(change.op)?{b:change.b,t:change.t}:{})}:change.op==='tint'?{t:change.t}:{on:change.on,b:change.b,t:change.t})}
+  this.q='';this.clear('response');this.clear('poll');this.clear('paceRead');this.pending={sid:s.sid,seq:cmd.seq,rq:cmd.rq,result,expected:{authorityGeneration:generation,op:cmd.op,v:s.v,on:exp?Number(s.on):(cmd.op==='set'?cmd.on:Number(s.on)),b:cmd.op==='set'?cmd.b:s.b,t:cmd.op==='set'||cmd.op==='tint'?cmd.t:s.t,instance:this.verifiedInstance}};this.phase='pending';this.note='等待台灯确认';this.notify()
+  if(!this.mayWrite()||generation!==this.writeGeneration()||!this.freshEnough()||!this.readLeaseCurrent()){this.pending=null;this.resync('控制方式已变更');return false}
+  this.markMutation(cmd)
+  const mutationEpoch=this.epoch,pending=this.pending
+  if(!this.publish(this.topic+'/cmd',cmd)){
+   if(this.epoch===mutationEpoch&&this.pending===pending)this.resync('\u53d1\u9001\u7ed3\u679c\u5f85\u6838\u5bf9')
+   return false
+  }
+  this.after('ack',3000,()=>this.resync('操作未确认，重新读取状态'));return true
+ }
+}
+
+'use strict'
+const el=id=>document.getElementById(id)
+function browserSocket(url){
+  const ws=new WebSocket(url,'mqtt')
+  ws.binaryType='arraybuffer'
+  return {
+    onOpen:f=>ws.onopen=()=>{if(ws.protocol!=='mqtt'){ws.close(1000);return} f()},
+    onMessage:f=>ws.onmessage=f,onError:f=>ws.onerror=f,onClose:f=>ws.onclose=f,
+    send({data,fail}){if(ws.readyState!==1||ws.bufferedAmount>32768)return fail();ws.send(data)},
+    close(){ws.close(1000)}
+  }
+}
+// A local test peer only. It exercises the same codec and receipt checks without opening a socket.
+function demoSocket(){
+  let closed=false,receive
+  const peer={sid:'1ABCDEF012345678',v:'0000000000000001',n:1,on:1,b:68,t:42,ready:1}
+  const topic='farewell/v1/demo/'
+  const answer=(bytes,ms=40)=>setTimeout(()=>{if(!closed)receive({data:bytes.buffer})},ms)
+  return {
+    onOpen:f=>setTimeout(()=>{if(!closed)f()},15),onMessage:f=>receive=f,onError(){},onClose(){},close(){closed=true},
+    send({data}){new Decoder().feed(new Uint8Array(data),(h,body)=>{
+      if(h===0x10)return answer(packet(0x20,[0,0]))
+      if(h===0x82)return answer(packet(0x90,[0,1,0,0]))
+      if(h===0xc0)return answer(packet(0xd0))
+      if(h!==0x30)return
+      const end=2+body[0]*256+body[1],name=dec(body.slice(2,end)),req=JSON.parse(dec(body.slice(end)))
+      if(name===topic+'get')answer(publishFrame(topic+'state',{...peer,q:req.q,utcMs:Date.now(),instance:'AAAABBBBCCCCDDDD'}))
+      if(name===topic+'cmd'){
+        if(req.op==='set'){peer.on=req.on;peer.b=req.b}
+        peer.t=req.t;peer.v=successorVersion(peer.v);peer.n=req.seq
+        answer(publishFrame(topic+'ack',{...peer,rc:'ok',rq:req.rq,seq:req.seq}),140)
+      }
+    })}
+  }
+}
+let client=null,view=null,sim=false,draining=false,pause=false,drag=null
+let epoch=0,lease=null,deadlineTimer,channel,drainDone=Promise.resolve()
+const axes=['b','t'],text=(id,msg)=>{el(id).textContent=msg}
+try{if(typeof BroadcastChannel==='function')channel=new BroadcastChannel(vaultName)}catch{}
+const warnStorage='浏览器无法保存登录，仅本次有效'
+function canRemember(){
+ const ok=storageOK()
+ el('remember').disabled=!ok
+ if(!ok)el('remember').checked=false
+ text('policy',ok?'仅限私人设备':'浏览器存储不可用')
+ text('hint',!ok?'此环境仅支持本次登录':el('remember').checked?'登录凭据将在本机加密保存':'关闭页面后需重新登录')
+}
+function showAxis(k,n){
+  el(k).value=n??0
+  el(k).style.setProperty('--pct',(n??0)+'%')
+  text(k+'v',n==null?'—':n+'%')
+}
+function lighting(state,preview){
+ const b=preview==='b'?+el('b').value:state?.b??68,t=preview==='t'?+el('t').value:state?.t??48
+ const style=el('art').style
+ style.setProperty('--light',state&&!state.on?'0':String(.23+.77*Math.sqrt(b/100)))
+ const color=t<32?[181+t*2.3,210+t,255-t*.4]:[255,242-(t-32)*.93,242-(t-32)*2.4]
+ style.setProperty('--tint','rgb('+color.map(Math.round).join(',')+')')
+}
+function reveal(yes){
+ el('pass').type=yes?'text':'password'
+ el('reveal').setAttribute('aria-pressed',String(yes))
+ el('reveal').setAttribute('aria-label',yes?'隐藏密码':'显示密码')
+ el('slash').style.setProperty('display',yes?'inline':'none','important')
+}
+function clearForm(){
+ for(const id of ['pass','user','url','id'])el(id).value=''
+ reveal(false)
+}
+function showForm(note=''){
+ el('waiting').hidden=true;el('root').className='login';el('leave').hidden=true
+ el('dial').hidden=false;el('panel').hidden=true;el('art').className=''
+ text('status','未连接');el('status').className='badge';text('message',note)
+ clearForm();canRemember();lighting(null);view=null;drag=null
+}
+function leave(note='',remove=false){
+ const old=client,previous=lease,hadDemo=sim
+ ++epoch;client=null;lease=null;clearTimeout(deadlineTimer)
+ if(old){
+   if(old.mutationFence){
+     draining=true;el('join').disabled=el('demo').disabled=true
+     drainDone=old.drainMutations().then(()=>{draining=false;el('join').disabled=el('demo').disabled=false;if(!client&&el('message').textContent==='正在等候上一条指令结束…')text('message',note)})
+   }
+   old.stop()
+ }
+ sim=false;pause=false;showForm(draining?'正在等候上一条指令结束…':note)
+ if(remove&&!hadDemo&&previous){
+   const current=epoch
+   channel?.postMessage({type:'remove',id:previous.id})
+   profileStore('remove',previous?.id).catch(()=>{
+    if(epoch===current)text('message','已断开，但无法确认本地凭据已删除。请清除此网站的数据。')
+   })
+ }
+}
+function expiryLabel(until){
+ const date=new Date(until)
+ return (date.getMonth()+1)+'月'+date.getDate()+'日 '+String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0')
+}
+function checkTime(){
+ if(!lease||validLease(lease))return true
+ leave('7 天登录已到期，请重新登录',true);return false
+}
+function scheduleExpiry(entry){
+ lease={id:entry.id,from:entry.from,until:entry.until}
+ clearTimeout(deadlineTimer)
+ if(checkTime())deadlineTimer=setTimeout(()=>{if(checkTime()&&lease)scheduleExpiry(lease)},Math.max(10,lease.until-Date.now()))
+}
+async function remember(cfg,session){
+ const current=epoch,live=()=>current===epoch&&client===session
+ try{
+  const row=await seal(cfg)
+  if(!live())return
+  scheduleExpiry(row)
+  if(!await profileStore('write',row,live)||!live())return
+  channel?.postMessage({type:'replace',id:row.id})
+  text('hint','本机免登录至 '+expiryLabel(row.until))
+ }catch{
+  if(live()){text('hint',warnStorage);clearTimeout(deadlineTimer);lease=null}
+ }
+}
+if(channel)channel.onmessage=({data})=>{
+ if(!lease||!data)return
+ if(data.type==='remove'&&data.id===lease.id)leave('已在其他页面退出登录')
+ if(data.type==='replace'&&data.id!==lease.id)leave('本机账号已更新，请刷新页面')
+}
+async function restore(){
+ const current=++epoch
+ if(!storageOK())return showForm()
+ el('waiting').hidden=false;el('dial').hidden=true;el('panel').hidden=true;el('leave').hidden=true
+ text('status','读取登录状态')
+ let saved
+ try{
+   await drainDone
+   if(current!==epoch)return
+   saved=await profileStore()
+   if(current!==epoch)return
+   if(!saved)return showForm()
+   const config=await unseal(saved)
+   validate(config)
+   if(current!==epoch)return
+   if(!validLease(saved))throw Error('expired')
+   begin(config,false,saved)
+ }catch(error){
+   if(current!==epoch)return
+   if(!saved){showForm('无法读取本机登录，请手动连接');return}
+   await profileStore('remove',saved.id).catch(()=>{})
+   if(current===epoch)showForm(error.message==='expired'?'7 天登录已到期，请重新登录':'本机登录已失效，请重新登录')
+ }
+}
+function render(s){
+ if(!client||!checkTime())return
+ if(s.phase==='rejected'){leave(s.note,true);return}
+ view=s
+ const online=s.phase==='online',fresh=online||s.phase==='pending'
+ const state=fresh?s.state:null,editable=s.writable&&!pause&&online&&!document.hidden
+ if(!editable||drag&&(drag.sid!==state?.sid||drag.v!==state?.v))drag=null
+ text('status',sim?'离线演示':online?'远程在线':s.phase==='pending'?'确认中':s.phase==='reconnecting'?'正在重连':'同步中')
+ el('status').className='badge'+(sim?' demo':online?' ready':'')
+ el('art').className=state?.on?'':'dark'
+ el('root').className=state?.on?'controlling live':'controlling'
+ text('title',state?(state.on?'灯光已开启':'灯光已关闭'):(s.note||'正在同步台灯'))
+ text('message',s.issue===s.note?'':s.issue||'')
+ text('action',state?(state.on?'关灯':'开灯'):'等待中')
+ el('power').disabled=!editable
+ el('sync').disabled=!client.sub||!!client.pending||!!client.q||pause
+ el('result').parentElement.className='row'+(online&&s.state?.ready?'':' muted')
+ if(!fresh)text('result','等候设备同步')
+ for(const k of axes){el(k).disabled=!editable;if(drag?.key!==k)showAxis(k,state?.[k])}
+ lighting(state,drag?.key)
+}
+function validate(cfg){
+ cfg.url=cfg.url.trim();cfg.id=cfg.id.trim();checkConfig(cfg)
+ const url=new URL(cfg.url)
+ if(url.protocol!=='wss:'||url.hash||url.search||url.username||url.password)throw Error('请填写有效的 WSS 网关地址')
+}
+function begin(cfg,demo,saved=null){
+ if(client||draining)return
+ try{validate(cfg)}catch(e){text('message',e.message);return}
+ ++epoch
+ sim=demo;pause=false;clearForm()
+ const wants=!saved&&!demo&&el('remember').checked&&storageOK()
+ el('waiting').hidden=true;el('dial').hidden=true;el('panel').hidden=false;el('leave').hidden=false
+ text('leaveText',sim?'退出演示':'退出登录')
+ text('device',sim?'书桌台灯':cfg.id);text('result','等候设备同步')
+ text('hint',sim?'离线演示 · 不保存账号':saved?'本机免登录至 '+expiryLabel(saved.until):wants?'验证成功后将记住登录 7 天':'仅本次登录')
+ if(saved){scheduleExpiry(saved);if(!lease)return}
+ let started=false
+ const session=new RemoteSession({
+  socket:demo?demoSocket:url=>{if(lease&&!validLease(lease))throw Error('expired');return browserSocket(url)},
+  writeAuthority:()=>client===session&&!pause&&!document.hidden&&!draining&&(!lease||validLease(lease)),
+  change:s=>{
+    if(client!==session)return
+    if(wants&&!started&&session.sub&&s.active){
+      started=true;remember(session.cfg,session)
+    }
+    render(s)
+  },
+  onMatched:()=>{if(client===session&&view?.phase==='online'&&el('result').textContent==='等候设备同步')text('result','已同步设备状态')}
+ })
+ client=session
+ try{session.start(cfg)}catch{leave('连接启动失败，请检查网关配置')}
+}
+function commit(key,value){
+  if(!checkTime())return;const c=client,s=view?.state,gesture=drag
+  drag=null
+  if(!c||!s||!view.writable||pause||document.hidden){if(c)c.notify();return}
+  if(key!=='power'&&(!gesture||gesture.key!==key||gesture.sid!==s.sid||gesture.v!==s.v)){c.notify();return}
+  if(key!=='power'&&s[key]===value){c.notify();return}
+  const cmd=key==='t'?{op:'tint',t:value}:{op:'set',on:key==='power'?Number(!s.on):Number(s.on),b:key==='b'?value:s.b,t:s.t}
+  const at=performance.now()
+  text('result','正在等待确认')
+  if(!c.write(cmd,ok=>{
+    if(client!==c)return
+    const ms=Math.round(performance.now()-at)
+    text('result',ok?(sim?'模拟确认':'设备确认')+' · '+ms+' ms':'指令未确认')
+  })){text('result','暂时无法操作，请刷新');c.notify()}
+}
+el('dial').onsubmit=e=>{e.preventDefault();begin({url:el('url').value,id:el('id').value,user:el('user').value,pass:el('pass').value},false)}
+el('demo').onclick=()=>begin({url:'wss://demo.invalid/mqtt',id:'demo',user:'demo',pass:'fixture'},true)
+el('leave').onclick=()=>leave('',true)
+el('power').onclick=()=>commit('power')
+el('sync').onclick=()=>{if(client&&!client.pending&&!client.q){text('result','等候设备同步');client.requireFresh()}}
+for(const k of axes){
+  const a=el(k)
+  a.oninput=()=>{if(!view?.writable)return;if(!drag)drag={key:k,sid:view.state.sid,v:view.state.v};showAxis(k,+a.value);lighting(view.state,k)}
+  a.onchange=()=>commit(k,+a.value)
+  a.onpointercancel=()=>{drag=null;client?.notify()}
+}
+el('remember').onchange=canRemember
+el('reveal').onclick=()=>reveal(el('pass').type==='password')
+document.addEventListener('visibilitychange',()=>{
+ const c=client;if(!c||!checkTime())return
+ pause=document.hidden;drag=null;c.setControlVisible(!pause);c.notify()
+ if(!pause){
+   if(c.pending){c.drainMutations().then(()=>{if(client===c&&!document.hidden&&!c.pending)c.requireFresh()})}
+   else if(!c.q)c.requireFresh()
+ }
+})
+window.addEventListener('pagehide',()=>leave())
+window.addEventListener('pageshow',e=>{if(e.persisted&&!client)restore()})
+window.addEventListener('focus',checkTime)
+restore()
+// Fit the object, keeping the illustrative wall full-bleed even on short phones.
+function frameArt(){
+ const box=el('art'),width=box.clientWidth,height=box.clientHeight
+ if(!width||!height)return
+ const unit=Math.max(width/600,height/620),w=width/unit,h=height/unit
+ const ratio=Math.min(1,h/538,w/448)
+ el('composition').setAttribute('transform','translate(300 310) scale('+ratio+') translate(-300 -302)')
+ const left=Math.min(-52,300-(w*.5)/ratio-25)
+ el('books').setAttribute('transform','translate('+left+' 497) rotate(-6)')
+}
+frameArt()
+if(typeof ResizeObserver==='function')new ResizeObserver(frameArt).observe(el('art'))
+else window.addEventListener('resize',frameArt)
+
+})();</script></body></html>
