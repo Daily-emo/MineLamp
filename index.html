@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f6fb">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-rcU+WmPZW/ErjQ3s306m6AsaRTEwHh8EVMz0oHNrkXE='; connect-src wss:; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-d2lTCbS8lJlxQwAvzN86bo+ReWhV34UuQHLUL2lRBF8='; connect-src wss:; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Farewell Lamp · 台灯遥控</title>
 <style>*{box-sizing:border-box}
 :root{--blue:#305fbd;--ink:#182c49;--quiet:#62728a;--line:#e4eaf2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:#f3f6fb;-webkit-font-smoothing:antialiased}
@@ -19,6 +19,7 @@ header{margin:0 6px 25px}
 .badge{color:#556780;font-weight:500;font-size:13px;display:inline-flex;align-items:center}
 .badge:before,#title:before{display:inline-block;content:'';background:#8599b4;width:7px;height:7px;border-radius:50%;margin-right:9px;box-shadow:0 0 0 4px #7f98b91c}
 .ready{color:#167264}.ready:before{background:#25ae8b;box-shadow:0 0 0 4px #6dd8c034}
+ .readonly{color:#42658d}.readonly:before{background:#7098c5;box-shadow:0 0 0 4px #7098c52a}
 .demo{color:#916021}.demo:before{background:#e8ac4a;box-shadow:0 0 0 4px #efbd632e}
 section{display:grid;grid-template-columns:50% 50%;border-radius:32px;background:white;overflow:hidden;box-shadow:0 25px 65px -20px #294f8024,0 4px 12px #30497309,0 0 0 1px #23345208}
 figure{margin:0;position:relative;background:#e4e9f1;overflow:hidden}
@@ -432,7 +433,7 @@ function validMutationAck(m,p,latest,verifiedInstance,authorityGeneration,mayWri
 }
 // EMQX Serverless: 10 PUBLISH/s/client. Leave margin; all get/cmd frames share this budget.
 const publishWindowMs=1050,publishLimit=8,getResponseMs=3200
-const checkedState=m=>m && typeof m.sid==='string' && typeof m.v==='string' && hex.test(m.sid) && hex.test(m.v) && range(m.on,0,1) && range(m.b,0,100) && range(m.t,0,100) && range(m.ready,0,1)
+const checkedState=m=>m && typeof m.sid==='string' && typeof m.v==='string' && validInstance(m.sid) && hex.test(m.v) && range(m.on,0,1) && range(m.b,0,100) && range(m.t,0,100) && range(m.ready,0,1)
 function checkConfig(c){
  if(!c||typeof c.url!=='string'||!/^wss:\/\/[a-zA-Z0-9.\-:[\]]+(?:\/[^\s?#]*)?$/.test(c.url)||c.url.length>250||c.url.includes('@'))throw Error('请填写 wss:// 网关地址，不要在地址中填写账号密码')
  if(!idRE.test(c.id)||typeof c.id!=='string')throw Error('设备 ID 仅支持 1–18 个字母、数字、短横线或下划线')
@@ -480,7 +481,12 @@ class RemoteSession {
    fence.timer=this.delay(()=>this.finishMutation(fence),3000)
    this.mutationFence=fence
  }
- finishMutation(f){if(!f)return;this.cancel(f.timer);if(this.mutationFence===f)this.mutationFence=null;f.finish()}
+ finishMutation(f){
+   if(!f)return;this.cancel(f.timer);if(this.mutationFence===f)this.mutationFence=null;f.finish()
+   // A lost result still requires a NEW read after the 3s command lifetime.
+   if(this.active&&this.sub&&!this.pending&&this.proofNeeded&&!this.mutationFence)this.requireFresh()
+ }
+ writeFenced(){return !!(this.mutationFence||this.proofNeeded)}
  drainMutations(){return this.mutationFence?.promise||Promise.resolve()}
  // Never reuse a previously matched GET/anchor when selecting a different write owner.
  requireFresh(){if(!this.sub||this.pending)return false;this.synced=false;this.verifiedInstance=null;this.state=null;this.anchor=null;this.verifiedMono=NaN;this.q='';this.clear('response');this.clear('poll');this.clear('freshness');this.clear('paceRead');this.phase='awaiting';this.note='等待台灯回应';this.notify();return this.read()}
@@ -492,11 +498,11 @@ class RemoteSession {
  readLeaseCurrent(){const era=this.trustedEra();return era>=0&&this.verifiedEra===era}
  freshEnough(){const age=this.paceClock()-this.verifiedMono,wallAge=this.clock()-this.verifiedAt
   return Number.isFinite(age)&&age>=0&&age<(this.pollMs===7000?8000:15000)&&Math.abs(wallAge-age)<=1000&&wallAge>=0&&(!this.sawUtc||!this.anchor||this.anchor.era===this.trustedEra())}
- notify(){if(this.active)this.statusWhenReady();const expired=this.phase==='online'&&!this.freshEnough(),timeUnverified=this.phase==='online'&&(!this.readLeaseCurrent()||(this.sawUtc&&!this.anchor));this.change({active:this.active,phase:expired?'stale':timeUnverified?'awaiting':(this.phase||'idle'),note:expired?'状态待更新':timeUnverified?'时间待确认':(this.note||''),issue:this.notice||'',state:this.state?{...this.state}:null,lastConfirmed:this.lastConfirmed?{state:{...this.lastConfirmed.state},at:this.lastConfirmed.at}:null,writable:!!(this.mayWrite()&&this.active&&this.synced&&this.state?.ready&&!this.pending&&this.freshEnough()&&this.readLeaseCurrent()&&(!this.sawUtc||!!this.anchor)&&this.publishWait()===0)})}
+ notify(){if(this.active)this.statusWhenReady();const readable=['online','readonly','pending'].includes(this.phase),expired=readable&&(!this.synced||!this.freshEnough()),timeUnverified=readable&&!this.readLeaseCurrent(),writeTimeMissing=this.phase==='online'&&this.sawUtc&&!this.anchor;this.change({active:this.active,phase:expired?'stale':timeUnverified?'awaiting':writeTimeMissing?'readonly':(this.phase||'idle'),note:expired?'状态待更新':timeUnverified||writeTimeMissing?'时间待确认':(this.note||''),issue:this.notice||'',state:this.state?{...this.state}:null,lastConfirmed:this.lastConfirmed?{state:{...this.lastConfirmed.state},at:this.lastConfirmed.at}:null,writable:!!(this.mayWrite()&&this.active&&this.synced&&this.state?.ready&&!this.pending&&!this.writeFenced()&&this.freshEnough()&&this.readLeaseCurrent()&&(!this.sawUtc||!!this.anchor)&&this.publishWait()===0)})}
  showIssue(reason){this.notice=reason;this.after('issue',3000,()=>{this.notice='';this.notify()})}
  after(key,ms,fn){this.clear(key);const e=this.epoch,t={};this.timers[key]=t;t.id=this.delay(()=>{if(this.timers[key]!==t)return;delete this.timers[key];if(this.active&&e===this.epoch)fn()},ms)}
  clear(k){const t=this.timers[k];delete this.timers[k];if(t!=null)this.cancel(t.id)}
- reset(){const lost=this.pending?.result;++this.epoch;for(const k of Object.keys(this.timers))this.clear(k);const s=this.conn;this.conn=null;try{s?.close({code:1000})}catch(_){}this.sub=false;this.published=[];this.pending=null;this.q='';this.synced=false;this.state=null;this.anchor=null;this.verifiedMono=NaN;this.verifiedEra=-1;this.notice='';this.missed=0;this.qSentMono=NaN;this.verifiedInstance=null;this.sawUtc=false;lost?.(false)}
+ reset(){const lost=this.pending?.result;if(this.mutationFence)this.proofNeeded=true;++this.epoch;for(const k of Object.keys(this.timers))this.clear(k);const s=this.conn;this.conn=null;try{s?.close({code:1000})}catch(_){}this.sub=false;this.published=[];this.pending=null;this.q='';this.synced=false;this.state=null;this.anchor=null;this.verifiedMono=NaN;this.verifiedEra=-1;this.notice='';this.missed=0;this.qSentMono=NaN;this.verifiedInstance=null;this.sawUtc=false;lost?.(false)}
  start(c){checkConfig(c);this.stop();this.cfg={...c};this.topic='farewell/v1/'+c.id;this.active=true;this.attempt=0;this.dial()}
  stop(){this.active=false;this.reset();this.lastConfirmed=null;this.modernPeer=false;this.phase='idle';this.note='';this.cfg=null;this.notify()}
  reject(reason){if(!this.active)return;this.active=false;this.reset();this.cfg=null;this.phase='rejected';this.note=reason;this.notify()}
@@ -553,7 +559,15 @@ class RemoteSession {
    const matched=!!this.q&&m.q===this.q
    linkDiag('mqtt:state',this.epoch,diagRead,!!m.q,matched,m.ready)
    if(matched&&Object.prototype.hasOwnProperty.call(m,'instance')&&!validInstance(m.instance)){linkDiag('mqtt:state-match',this.epoch,diagRead,1);return}
-   if(!matched){if(m.q)return;if(!this.synced){if(!this.q&&!this.pending)this.read();return;}if(m.sid!==this.state?.sid){this.resync('台灯已重连');return}if(m.v<this.state.v||m.n<this.state.n)return;if(m.ready&&!this.state.ready){this.resync('重新读取台灯状态');return}}
+   if(!matched){
+     if(m.q)return;if(!this.synced){if(!this.q&&!this.pending)this.read();return;}
+     if(m.sid!==this.state?.sid){this.resync('台灯已重连');return}
+     if(m.v<this.state.v||m.n<this.state.n)return
+     if(Object.prototype.hasOwnProperty.call(m,'instance')&&(!validInstance(m.instance)||m.instance!==this.verifiedInstance)){this.resync('核对台灯连接');return}
+     if(m.ready&&!this.state.ready){this.resync('重新读取台灯状态');return}
+   }
+   // Within one session, the same control version cannot describe two different absolute states.
+   if(this.state?.sid===m.sid&&this.state.v===m.v&&(Number(this.state.on)!==m.on||this.state.b!==m.b||this.state.t!==m.t)){this.resync('核对台灯最新状态');return}
    if(matched){
      const mono=this.paceClock(),wall=this.clock(),era=this.trustedEra(),rtt=mono-this.qSentMono,wallRtt=wall-this.qSentWall
      if(this.qSentEpoch!==this.epoch||!Number.isFinite(rtt)||rtt<0||rtt>=getResponseMs||
@@ -561,6 +575,7 @@ class RemoteSession {
        this.expireRead(this.epoch,this.q,diagRead);return
      }
      this.clear('response');this.q='';if(this.state?.sid===m.sid&&(m.v<this.state.v||m.n<this.state.n)){this.resync('核对台灯最新状态');return}this.verifiedAt=wall;this.verifiedMono=mono;this.verifiedEra=era;this.verifiedInstance=validInstance(m.instance)?m.instance:null;this.synced=true;this.attempt=0;this.missed=0
+     if(this.proofNeeded&&!this.mutationFence)this.proofNeeded=false
      const supplied=Object.prototype.hasOwnProperty.call(m,'utcMs')
      if(this.state&&this.state.sid!==m.sid)this.sawUtc=this.modernPeer
      if(validInstance(m.instance))this.modernPeer=true
@@ -572,7 +587,7 @@ class RemoteSession {
      this.updateFreshnessTimer();this.poll()}
    this.state={sid:m.sid,v:m.v,n:m.n,on:!!m.on,b:m.b,t:m.t,ready:m.ready,pv:m.pv===1}
    if(matched)this.lastConfirmed={state:{...this.state},at:this.clock()}
-   this.phase=this.pending?'pending':(m.ready?'online':'awaiting');this.note=m.ready?(this.pending?'等待台灯确认':''):'台灯未就绪';this.notify();if(matched){linkDiag('mqtt:state-match',this.epoch,diagRead,2);this.onMatched({sid:m.sid,q:m.q,ready:!!m.ready,instance:this.verifiedInstance,epoch:this.epoch})}
+   this.phase=this.pending?'pending':(m.ready?'online':'readonly');this.note=this.pending?'等待台灯确认':m.ready?'':'远程只读';this.notify();if(matched){linkDiag('mqtt:state-match',this.epoch,diagRead,2);this.onMatched({sid:m.sid,q:m.q,ready:!!m.ready,instance:this.verifiedInstance,epoch:this.epoch})}
   }else{
    if(!this.pending||m.sid!==this.pending.sid||m.seq!==this.pending.seq||m.rq!==this.pending.rq||typeof m.rc!=='string')return
    const pending=this.pending,done=pending.result;this.clear('ack');this.pending=null
@@ -589,11 +604,11 @@ class RemoteSession {
    if(m.v>=this.state.v)this.state={sid:m.sid,v:m.v,n:Math.max(this.state.n,m.seq),on:!!m.on,b:m.b,t:m.t,ready:priorReady?m.ready:0,pv:m.pv===1||this.state.pv}
    if(!priorReady)this.synced=false
    this.lastConfirmed={state:{...this.state},at:this.clock()}
-   this.phase=this.state.ready?'online':'awaiting';this.note=this.state.ready?'':'台灯未就绪';this.notify();done?.(true);if(!this.pending)this.read()
+   this.phase=this.state.ready?'online':'readonly';this.note=this.state.ready?'':'远程只读';this.notify();done?.(true);if(!this.pending)this.read()
   }
  }
- resync(reason){const lost=this.pending?.result;this.pending=null;this.q='';this.clear('ack');this.clear('response');this.clear('poll');this.clear('paceRead');this.state=null;this.anchor=null;this.verifiedInstance=null;this.synced=false;this.phase='awaiting';this.note=reason;this.showIssue(reason);this.notify();lost?.(false);this.read()}
- write(change,result){const generation=this.writeGeneration();if(!this.mayWrite())return false;const s=this.state;if(!this.active||!this.synced||!s||!s.ready||this.pending||!this.freshEnough()||!this.readLeaseCurrent()||(this.sawUtc&&!this.anchor)||s.n>=2147483647){if(!this.pending)this.read();return false}
+ resync(reason){const lost=this.pending?.result;if(this.mutationFence)this.proofNeeded=true;this.pending=null;this.q='';this.clear('ack');this.clear('response');this.clear('poll');this.clear('paceRead');this.state=null;this.anchor=null;this.verifiedInstance=null;this.synced=false;this.phase='awaiting';this.note=reason;this.showIssue(reason);this.notify();lost?.(false);this.read()}
+ write(change,result){const generation=this.writeGeneration();if(!this.mayWrite()||this.writeFenced())return false;const s=this.state;if(!this.active||!this.synced||!s||!s.ready||this.pending||!this.freshEnough()||!this.readLeaseCurrent()||(this.sawUtc&&!this.anchor)||s.n>=2147483647){if(!this.pending)this.read();return false}
   if(this.publishWait()>0||!successorVersion(s.v)){this.notify();return false}
   const exp=['begin','preview','commit','cancel'].includes(change?.op)
   const good=exp?(s.pv && /^[a-zA-Z0-9]{1,16}$/.test(change.g)&&(!['preview','commit'].includes(change.op)||(range(change.b,1,100)&&range(change.t,0,100)))):change?.op==='tint'?range(change.t,0,100):change?.op==='set'&&range(change.on,0,1)&&range(change.b,0,100)&&range(change.t,0,100);if(!good)return false
@@ -601,7 +616,7 @@ class RemoteSession {
   if(this.sawUtc&&this.anchor?.era!==this.trustedEra())return false
   const cmd={rq:fresh(),sid:s.sid,v:s.v,seq:s.n+1,ts,ttl:2500,op:change.op,...(exp?{g:change.g,...(['preview','commit'].includes(change.op)?{b:change.b,t:change.t}:{})}:change.op==='tint'?{t:change.t}:{on:change.on,b:change.b,t:change.t})}
   this.q='';this.clear('response');this.clear('poll');this.clear('paceRead');this.pending={sid:s.sid,seq:cmd.seq,rq:cmd.rq,result,expected:{authorityGeneration:generation,op:cmd.op,v:s.v,on:exp?Number(s.on):(cmd.op==='set'?cmd.on:Number(s.on)),b:cmd.op==='set'?cmd.b:s.b,t:cmd.op==='set'||cmd.op==='tint'?cmd.t:s.t,instance:this.verifiedInstance}};this.phase='pending';this.note='等待台灯确认';this.notify()
-  if(!this.mayWrite()||generation!==this.writeGeneration()||!this.freshEnough()||!this.readLeaseCurrent()){this.pending=null;this.resync('控制方式已变更');return false}
+  if(!this.mayWrite()||this.writeFenced()||generation!==this.writeGeneration()||!this.freshEnough()||!this.readLeaseCurrent()){this.pending=null;this.resync('控制方式已变更');return false}
   this.markMutation(cmd)
   const mutationEpoch=this.epoch,pending=this.pending
   if(!this.publish(this.topic+'/cmd',cmd)){
@@ -765,11 +780,11 @@ function render(s){
  if(!client||!checkTime())return
  if(s.phase==='rejected'){leave(s.note,true);return}
  view=s
- const online=s.phase==='online',fresh=online||s.phase==='pending'
+ const online=s.phase==='online',readOnly=s.phase==='readonly',fresh=online||readOnly||s.phase==='pending'
  const state=fresh?s.state:null,editable=s.writable&&!pause&&online&&!document.hidden
  if(!editable||drag&&(drag.sid!==state?.sid||drag.v!==state?.v))drag=null
- text('status',sim?'离线演示':online?'远程在线':s.phase==='pending'?'确认中':s.phase==='reconnecting'?'正在重连':'同步中')
- el('status').className='badge'+(sim?' demo':online?' ready':'')
+ text('status',sim?'离线演示':online?'远程在线':readOnly?'远程只读':s.phase==='pending'?'确认中':s.phase==='reconnecting'?'正在重连':'同步中')
+ el('status').className='badge'+(sim?' demo':online?' ready':readOnly?' readonly':'')
  el('art').className=state?.on?'':'dark'
  el('root').className=state?.on?'controlling live':'controlling'
  text('title',state?(state.on?'灯光已开启':'灯光已关闭'):(s.note||'正在同步台灯'))
@@ -777,8 +792,9 @@ function render(s){
  text('action',state?(state.on?'关灯':'开灯'):'等待中')
  el('power').disabled=!editable
  el('sync').disabled=!client.sub||!!client.pending||!!client.q||pause
- el('result').parentElement.className='row'+(online&&s.state?.ready?'':' muted')
- if(!fresh)text('result','等候设备同步')
+ el('result').parentElement.className='row'+(online||readOnly?'':' muted')
+ if(readOnly)text('result','已同步设备状态 · 只读')
+ else if(!fresh)text('result','等候设备同步')
  for(const k of axes){el(k).disabled=!editable;if(drag?.key!==k)showAxis(k,state?.[k])}
  lighting(state,drag?.key)
 }
@@ -816,6 +832,7 @@ function begin(cfg,demo,saved=null){
 }
 function commit(key,value){
   if(!checkTime())return;const c=client,s=view?.state,gesture=drag
+  if(key!=='power'&&gesture&&gesture.key!==key){if(c)showAxis(key,s?.[key]);return}
   drag=null
   if(!c||!s||!view.writable||pause||document.hidden){if(c)c.notify();return}
   if(key!=='power'&&(!gesture||gesture.key!==key||gesture.sid!==s.sid||gesture.v!==s.v)){c.notify();return}
@@ -836,9 +853,9 @@ el('power').onclick=()=>commit('power')
 el('sync').onclick=()=>{if(client&&!client.pending&&!client.q){text('result','等候设备同步');client.requireFresh()}}
 for(const k of axes){
   const a=el(k)
-  a.oninput=()=>{if(!view?.writable)return;if(!drag)drag={key:k,sid:view.state.sid,v:view.state.v};showAxis(k,+a.value);lighting(view.state,k)}
+  a.oninput=()=>{if(!view?.writable)return;if(drag&&drag.key!==k){showAxis(k,view.state?.[k]);return}if(!drag)drag={key:k,sid:view.state.sid,v:view.state.v};showAxis(k,+a.value);lighting(view.state,k)}
   a.onchange=()=>commit(k,+a.value)
-  a.onpointercancel=()=>{drag=null;client?.notify()}
+  a.onpointercancel=()=>{if(drag?.key===k){drag=null;client?.notify()}else if(view?.state)showAxis(k,view.state[k])}
 }
 el('remember').onchange=canRemember
 el('reveal').onclick=()=>reveal(el('pass').type==='password')
